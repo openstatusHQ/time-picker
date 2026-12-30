@@ -209,4 +209,56 @@ export function display12HourValue(hours: number) {
   return `0${hours % 12}`;
 }
 
+/**
+ * Extracts newly inserted ASCII digit(s) from an input change event so mobile
+ * soft keyboards (e.g. Android IMEs that emit key="Unidentified" on keydown)
+ * can update controlled time inputs regardless of caret position.
+ */
+export function extractInsertedDigits(
+  previousValue: string,
+  nextValue: string,
+  inputData?: string | null,
+  inputType?: string
+) {
+  if (inputType?.startsWith("delete")) {
+    return "";
+  }
+
+  if (
+    inputType === "insertFromPaste" ||
+    inputType === "insertReplacementText"
+  ) {
+    if (inputData) {
+      return inputData.replace(/[^0-9]/g, "").slice(0, 2);
+    }
+    if (nextValue.length <= 2 && /^[0-9]+$/.test(nextValue)) {
+      return nextValue;
+    }
+  }
+
+  if (inputData && /^[0-9]$/.test(inputData)) {
+    return inputData;
+  }
+
+  let prefix = 0;
+  const minLength = Math.min(previousValue.length, nextValue.length);
+  while (prefix < minLength && previousValue[prefix] === nextValue[prefix]) {
+    prefix++;
+  }
+
+  let suffix = 0;
+  while (
+    suffix < minLength - prefix &&
+    previousValue[previousValue.length - 1 - suffix] ===
+      nextValue[nextValue.length - 1 - suffix]
+  ) {
+    suffix++;
+  }
+
+  return nextValue
+    .slice(prefix, nextValue.length - suffix)
+    .replace(/[^0-9]/g, "")
+    .slice(0, 2);
+}
+
 ```
